@@ -1,0 +1,77 @@
+{
+  "figures": [
+    {
+      "kind": "flow",
+      "slug": "flow",
+      "title": "処理の流れ",
+      "lead": "API 応答をキャッシュして DB 負荷を下げる",
+      "steps": [
+        {"icon": "server", "label": "API リクエスト", "sub": "クライアントから受信", "tone": "accent"},
+        {"icon": "zap", "label": "キャッシュ確認", "sub": "ヒット時は即返却（TTL 60 秒）", "tone": "ok"},
+        {"icon": "database", "label": "DB 参照", "sub": "ミス時のみ取得して保存", "tone": null}
+      ]
+    },
+    {
+      "kind": "scope",
+      "slug": "scope",
+      "title": "範囲",
+      "do": [
+        "一覧取得 API に 60 秒の短期キャッシュを追加",
+        "更新 API 実行時に該当キャッシュを即時破棄"
+      ],
+      "dont": [
+        "詳細取得 API のキャッシュ化（別 PR で対応）",
+        "キャッシュ基盤の設定変更"
+      ]
+    },
+    {
+      "kind": "compare",
+      "slug": "compare",
+      "title": "変更前と変更後",
+      "before": {
+        "label": "変更前",
+        "items": ["リクエストごとに毎回 DB を参照", "ピーク時に応答が遅延"]
+      },
+      "after": {
+        "label": "変更後",
+        "items": ["60 秒間はキャッシュから即返却", "DB クエリ数を大幅に削減"]
+      }
+    },
+    {
+      "kind": "points",
+      "slug": "points",
+      "title": "見てほしいところ",
+      "items": [
+        {"label": "キャッシュ障害時のフォールバック", "sub": "接続失敗時はエラーにせず DB へフォールバックする", "icon": "alert-triangle", "tone": "warn"}
+      ]
+    },
+    {
+      "kind": "steps",
+      "slug": "after-merge",
+      "title": "マージ後の操作",
+      "items": [
+        {"text": "ステージングでキャッシュヒット率を確認", "sub": "メトリクスで 80% 以上を目安に確認"},
+        {"text": "本番へ段階ロールアウト", "tone": "ok"}
+      ]
+    },
+    {
+      "kind": "checks",
+      "slug": "checks",
+      "title": "検証",
+      "items": [
+        {"state": "ok", "text": "単体・結合テストが通過", "code": "pytest tests/"},
+        {"state": "ok", "text": "キャッシュ障害時のフォールバック動作を確認"},
+        {"state": "todo", "text": "ステージングでの負荷確認"}
+      ]
+    },
+    {
+      "kind": "code",
+      "slug": "summary",
+      "title": "ベンチマーク結果",
+      "lines": [
+        "Before: p95 420ms / DB queries 100%",
+        "After : p95  35ms / DB queries  12%"
+      ]
+    }
+  ]
+}
